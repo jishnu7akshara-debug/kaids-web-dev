@@ -33,19 +33,19 @@
       <section class="admin-tiles" aria-label="Operational Metrics">
         <div class="admin-tile">
           <span class="note">New Today</span>
-          <span class="admin-tile-num" id="metric-today">2</span>
+          <span class="admin-tile-num" id="metric-today">—</span>
         </div>
         <div class="admin-tile">
           <span class="note">New This Week</span>
-          <span class="admin-tile-num" id="metric-week">7</span>
+          <span class="admin-tile-num" id="metric-week">—</span>
         </div>
         <div class="admin-tile" data-alert="true">
           <span class="note">Unassigned New</span>
-          <span class="admin-tile-num" id="metric-unassigned">3</span>
+          <span class="admin-tile-num" id="metric-unassigned">—</span>
         </div>
         <div class="admin-tile">
           <span class="note">Needing Follow-Up</span>
-          <span class="admin-tile-num" id="metric-followup">1</span>
+          <span class="admin-tile-num" id="metric-followup">—</span>
         </div>
       </section>
 
@@ -66,20 +66,7 @@
               </tr>
             </thead>
             <tbody id="enquiry-rows">
-              <tr>
-                <td class="admin-td-bold">Ramesh Vernekar</td>
-                <td><a href="tel:+919845012345" class="text-link">+91 98450 12345</a></td>
-                <td>Application Assistance</td>
-                <td><span class="status-chip" data-status="new">New</span></td>
-                <td><a href="/admin/enquiry.html?id=1" class="text-link">Review</a></td>
-              </tr>
-              <tr>
-                <td class="admin-td-bold">Prestige Rocks Ltd</td>
-                <td><a href="tel:+919916310226" class="text-link">+91 99163 10226</a></td>
-                <td>Land Allotment Documentation</td>
-                <td><span class="status-chip" data-status="contacted">Contacted</span></td>
-                <td><a href="/admin/enquiry.html?id=2" class="text-link">Review</a></td>
-              </tr>
+              <tr><td colspan="5" class="admin-table-msg">Loading enquiries...</td></tr>
             </tbody>
           </table>
         </div>
@@ -87,27 +74,6 @@
     </div>
   </main>
 
-  <script type="module">
-    const checkAuth = async () => {
-      try {
-        const res = await fetch('/api/admin/dashboard');
-        if (res.status === 401 || res.status === 403) {
-          window.location.href = '/admin/login.html';
-        }
-      } catch (e) {
-        // network or offline check
-      }
-    };
-    checkAuth();
-
-    document.getElementById('logout-btn')?.addEventListener('click', async () => {
-      await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'logout' })
-      });
-      window.location.href = '/admin/login.html';
-    });
-  </script>
+  <script type="module" src="dashboard.js"></script>
 </body>
 </html>

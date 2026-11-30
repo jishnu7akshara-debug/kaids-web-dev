@@ -26,16 +26,32 @@
   <main class="admin-main">
     <header class="admin-header">
       <h1>All Client Enquiries</h1>
-      <button class="btn btn-quiet btn-header-sm" id="export-btn">Export CSV</button>
+      <div class="admin-toolbar-group">
+        <button class="btn btn-quiet btn-header-sm" id="export-btn">Export CSV</button>
+        <button class="btn btn-quiet btn-header-sm" id="logout-btn">Sign out</button>
+      </div>
     </header>
 
     <div class="admin-content">
       <div class="admin-filter-bar">
-        <div class="field admin-search-field">
-          <input type="search" id="search-box" placeholder="Search by name, company, or phone...">
+        <div class="admin-toolbar-group">
+          <div class="field admin-search-field">
+            <input type="search" id="search-box" placeholder="Search by name, company, or phone...">
+          </div>
+          <div class="field admin-field-status">
+            <select id="status-filter">
+              <option value="all">All Statuses</option>
+              <option value="new">New</option>
+              <option value="contacted">Contacted</option>
+              <option value="in_progress">In Progress</option>
+              <option value="won">Won</option>
+              <option value="closed">Closed</option>
+              <option value="spam">Spam</option>
+            </select>
+          </div>
         </div>
         <div class="admin-count-group">
-          <span class="note" id="enquiry-count">Showing 2 enquiries</span>
+          <span class="note" id="enquiry-count">Loading enquiries...</span>
         </div>
       </div>
 
@@ -51,52 +67,14 @@
               <th scope="col">Actions</th>
             </tr>
           </thead>
-          <tbody>
-            <tr>
-              <td class="note">Today 11:30</td>
-              <td class="admin-td-bold">Ramesh Vernekar</td>
-              <td><a href="tel:+919845012345" class="text-link">+91 98450 12345</a></td>
-              <td>Application Assistance</td>
-              <td><span class="status-chip" data-status="new">New</span></td>
-              <td><button class="btn btn-quiet btn-table-sm">Update</button></td>
-            </tr>
-            <tr>
-              <td class="note">Yesterday 16:45</td>
-              <td class="admin-td-bold">Prestige Rocks Ltd</td>
-              <td><a href="tel:+919916310226" class="text-link">+91 99163 10226</a></td>
-              <td>Land Allotment Documentation</td>
-              <td><span class="status-chip" data-status="contacted">Contacted</span></td>
-              <td><button class="btn btn-quiet btn-table-sm">Update</button></td>
-            </tr>
+          <tbody id="enquiry-table-body">
+            <tr><td colspan="6" class="admin-table-msg">Loading enquiries...</td></tr>
           </tbody>
         </table>
       </div>
     </div>
   </main>
 
-  <script type="module">
-    document.getElementById('export-btn')?.addEventListener('click', async () => {
-      try {
-        const res = await fetch('/api/admin?action=export', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' }
-        });
-        if (res.ok) {
-          const blob = await res.blob();
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `kaids-enquiries-${new Date().toISOString().split('T')[0]}.csv`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-        } else {
-          alert('Export requires Admin permissions');
-        }
-      } catch {
-        alert('Network error while exporting');
-      }
-    });
-  </script>
+  <script type="module" src="enquiries.js"></script>
 </body>
 </html>

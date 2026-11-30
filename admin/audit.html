@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audit Log | KAIDS Admin</title>
+  <link rel="stylesheet" href="admin.css">
+  <link rel="icon" href="../assets/img/favicon-32.png">
+</head>
+<body class="admin-body">
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar-brand">
+      <img src="../assets/img/kaids-seal.webp" width="32" height="32" alt="">
+      <span>KAIDS Admin</span>
+    </div>
+    <nav class="admin-nav" aria-label="Admin Navigation">
+      <a href="/admin/">Dashboard</a>
+      <a href="/admin/enquiries.html">Enquiries</a>
+      <a href="/admin/clients.html">Clients</a>
+      <a href="/admin/privacy.html">Privacy requests</a>
+      <a href="/admin/audit.html" aria-current="page">Audit log</a>
+      <a href="/admin/settings.html">Settings</a>
+    </nav>
+  </aside>
+
+  <main class="admin-main">
+    <header class="admin-header">
+      <h1>Audit Log</h1>
+      <button class="btn btn-quiet btn-header-sm" id="logout-btn">Sign out</button>
+    </header>
+
+    <div class="admin-content">
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Timestamp</th>
+              <th scope="col">Actor</th>
+              <th scope="col">Action</th>
+              <th scope="col">Target</th>
+              <th scope="col">Details</th>
+            </tr>
+          </thead>
+          <tbody id="audit-table-body">
+            <tr><td colspan="5" class="admin-table-msg">Loading audit log...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="audit.js"></script>
+</body>
+</html>

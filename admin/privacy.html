@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Requests | KAIDS Admin</title>
+  <link rel="stylesheet" href="admin.css">
+  <link rel="icon" href="../assets/img/favicon-32.png">
+</head>
+<body class="admin-body">
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar-brand">
+      <img src="../assets/img/kaids-seal.webp" width="32" height="32" alt="">
+      <span>KAIDS Admin</span>
+    </div>
+    <nav class="admin-nav" aria-label="Admin Navigation">
+      <a href="/admin/">Dashboard</a>
+      <a href="/admin/enquiries.html">Enquiries</a>
+      <a href="/admin/clients.html">Clients</a>
+      <a href="/admin/privacy.html" aria-current="page">Privacy requests</a>
+      <a href="/admin/audit.html">Audit log</a>
+      <a href="/admin/settings.html">Settings</a>
+    </nav>
+  </aside>
+
+  <main class="admin-main">
+    <header class="admin-header">
+      <h1>DPDP Privacy Requests</h1>
+      <div class="admin-toolbar-group">
+        <button class="btn" id="btn-add-request">+ Log Request</button>
+        <button class="btn btn-quiet btn-header-sm" id="logout-btn">Sign out</button>
+      </div>
+    </header>
+
+    <div class="admin-content">
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Received</th>
+              <th scope="col">Requester</th>
+              <th scope="col">Type</th>
+              <th scope="col">Channel</th>
+              <th scope="col">Due By</th>
+              <th scope="col">Status</th>
+              <th scope="col">Update</th>
+            </tr>
+          </thead>
+          <tbody id="privacy-table-body">
+            <tr><td colspan="7" class="admin-table-msg">Loading privacy requests...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <div class="admin-modal-overlay" id="privacy-drawer-overlay" aria-hidden="true">
+    <div class="admin-drawer" role="dialog" aria-labelledby="privacy-drawer-title">
+      <div class="admin-drawer-head">
+        <h2 id="privacy-drawer-title">Log Privacy Request</h2>
+        <button type="button" class="btn btn-quiet btn-sm" id="btn-close-drawer">&times;</button>
+      </div>
+      <form id="privacy-form" class="admin-drawer-body">
+        <div class="field">
+          <label for="req-name">Requester Name *</label>
+          <input type="text" id="req-name" required>
+        </div>
+        <div class="field">
+          <label for="req-contact">Requester Contact (Email or Phone) *</label>
+          <input type="text" id="req-contact" required>
+        </div>
+        <div class="field">
+          <label for="req-type">Request Type</label>
+          <select id="req-type">
+            <option value="access">Access</option>
+            <option value="correction">Correction</option>
+            <option value="erasure">Erasure</option>
+            <option value="withdraw_consent">Withdraw Consent</option>
+            <option value="grievance">Grievance</option>
+            <option value="nominate">Nominate</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="req-channel">Channel</label>
+          <select id="req-channel">
+            <option value="email">Email</option>
+            <option value="phone">Phone</option>
+            <option value="form">Web Form</option>
+          </select>
+        </div>
+        <p id="privacy-error" class="field-error admin-field-error is-hidden" role="alert"></p>
+      </form>
+      <div class="admin-drawer-foot">
+        <button type="button" class="btn btn-quiet" id="btn-cancel-drawer">Cancel</button>
+        <button type="button" class="btn" id="btn-save-request">Save Request</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="privacy.js"></script>
+</body>
+</html>

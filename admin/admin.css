@@ -150,6 +150,7 @@ body.admin-body {
 .admin-table-msg--error { padding: 2rem; color: var(--alert); }
 .admin-row-actions { display: flex; gap: .35rem; }
 .admin-client-name { font-weight: 560; color: var(--ink); }
+.admin-status-select { padding: .35rem .5rem; border: 1px solid var(--line); background: var(--white); font-size: .85rem; }
 .is-hidden { display: none; }
 
 /* Admin Tables (Hairlines, clean textContent) */

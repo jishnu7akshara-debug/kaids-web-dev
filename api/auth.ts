@@ -1,6 +1,5 @@
-import crypto from 'node:crypto';
-import { hashPassword, verifyPassword, dummyVerify, hashSessionToken, generateRandomToken } from '../src/lib/auth.js';
-import { activeSessions, createSessionCookie, generateCsrfToken, verifyCsrfToken } from '../src/lib/session.js';
+import { verifyPassword, dummyVerify, hashSessionToken, generateRandomToken, hashIp } from '../src/lib/auth.js';
+import { getSession, saveSession, revokeSession, createSessionCookie, generateCsrfToken } from '../src/lib/session.js';
 import { getDb, schema } from '../src/db/index.js';
 import { eq } from 'drizzle-orm';
 
@@ -54,8 +53,8 @@ export default async function handler(req: any, res: any) {
       return res.end(JSON.stringify({ authenticated: false }));
     }
     const tokenHash = hashSessionToken(sessionToken);
-    const session = activeSessions.get(tokenHash);
-    if (!session || Date.now() > session.expiresAt) {
+    const session = await getSession(tokenHash);
+    if (!session) {
       res.statusCode = 401;
       return res.end(JSON.stringify({ authenticated: false }));
     }
@@ -100,7 +99,7 @@ export default async function handler(req: any, res: any) {
         // Fallback for mock/test runs
       }
 
-      if (!userFound) {
+      if (!userFound || userFound.disabled_at) {
         await dummyVerify();
         res.statusCode = 401;
         return res.end(JSON.stringify({ error: 'Email or password is incorrect' }));
@@ -114,29 +113,60 @@ export default async function handler(req: any, res: any) {
 
       const validPassword = await verifyPassword(password, userFound.password_hash);
       if (!validPassword) {
+        try {
+          const db = getDb();
+          const nextFailCount = (userFound.failed_login_count || 0) + 1;
+          const lockedUntil = nextFailCount >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : null;
+          await db
+            .update(schema.adminUsers)
+            .set({ failed_login_count: nextFailCount, locked_until: lockedUntil })
+            .where(eq(schema.adminUsers.id, userFound.id));
+        } catch {
+          // Ignore DB update error in mock mode
+        }
         res.statusCode = 401;
         return res.end(JSON.stringify({ error: 'Email or password is incorrect' }));
+      }
+
+      // Reset failed login counter & update last_login_at
+      try {
+        const db = getDb();
+        await db
+          .update(schema.adminUsers)
+          .set({ failed_login_count: 0, locked_until: null, last_login_at: new Date() })
+          .where(eq(schema.adminUsers.id, userFound.id));
+      } catch {
+        // Ignore DB update error in mock mode
       }
 
       // Password valid: establish session
       const rawToken = generateRandomToken(32);
       const tokenHash = hashSessionToken(rawToken);
       const csrfToken = generateCsrfToken(tokenHash);
+      const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+      const ipHash = hashIp(ip);
+      const rawUa = String(req.headers['user-agent'] || '');
+      const uaFamily = /Edg\//i.test(rawUa) ? 'Edge' : /Chrome/i.test(rawUa) ? 'Chrome' : /Firefox/i.test(rawUa) ? 'Firefox' : /Safari/i.test(rawUa) ? 'Safari' : 'Other';
 
-      activeSessions.set(tokenHash, {
-        user: {
-          userId: userFound.id,
-          email: userFound.email,
-          name: userFound.name,
-          role: userFound.role,
-          mfaVerified: true,
-          mustChangePassword: !userFound.password_changed_at,
-          csrfToken
+      await saveSession(
+        tokenHash,
+        {
+          user: {
+            userId: userFound.id,
+            email: userFound.email,
+            name: userFound.name,
+            role: userFound.role,
+            mfaVerified: true,
+            mustChangePassword: !userFound.password_changed_at,
+            csrfToken
+          },
+          createdAt: Date.now(),
+          lastSeenAt: Date.now(),
+          expiresAt: Date.now() + 10 * 60 * 60 * 1000 // 10h max
         },
-        createdAt: Date.now(),
-        lastSeenAt: Date.now(),
-        expiresAt: Date.now() + 10 * 60 * 60 * 1000 // 10h max
-      });
+        ipHash,
+        uaFamily
+      );
 
       res.setHeader('Set-Cookie', createSessionCookie(rawToken));
       res.statusCode = 200;
@@ -155,7 +185,7 @@ export default async function handler(req: any, res: any) {
         return res.end(JSON.stringify({ error: 'Unauthorized' }));
       }
       const tokenHash = hashSessionToken(sessionToken);
-      const session = activeSessions.get(tokenHash);
+      const session = await getSession(tokenHash);
       if (!session) {
         res.statusCode = 401;
         return res.end(JSON.stringify({ error: 'Unauthorized' }));
@@ -177,7 +207,7 @@ export default async function handler(req: any, res: any) {
     if (action === 'logout') {
       if (sessionToken) {
         const tokenHash = hashSessionToken(sessionToken);
-        activeSessions.delete(tokenHash);
+        await revokeSession(tokenHash);
       }
       res.setHeader('Set-Cookie', `__Host-kaids_session=; Path=/; HttpOnly; SameSite=Strict; Secure; Max-Age=0`);
       res.setHeader('Clear-Site-Data', '"cookies", "storage"');

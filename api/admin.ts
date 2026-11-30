@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { activeSessions, verifyCsrfToken } from '../src/lib/session.js';
+import { getSession, verifyCsrfToken } from '../src/lib/session.js';
 import { hashSessionToken } from '../src/lib/auth.js';
 import { getDb, schema } from '../src/db/index.js';
-import { eq, desc, asc, ilike, and, or, isNull, isNotNull, sql } from 'drizzle-orm';
+import { eq, desc, asc, ilike, and, or, isNull, gte, inArray, sql } from 'drizzle-orm';
 // @ts-ignore
 import { injectClients } from '../build/inject-clients.mjs';
 
@@ -112,9 +112,9 @@ export default async function handler(req: any, res: any) {
   }
 
   const tokenHash = hashSessionToken(sessionToken);
-  const session = activeSessions.get(tokenHash);
+  const session = await getSession(tokenHash);
 
-  if (!session || Date.now() > session.expiresAt) {
+  if (!session) {
     res.statusCode = 401;
     return res.end(JSON.stringify({ error: 'Session expired' }));
   }
@@ -135,57 +135,451 @@ export default async function handler(req: any, res: any) {
 
   // 1. Dashboard Metrics (GET /api/admin/dashboard)
   if (req.method === 'GET' && (pathname.endsWith('/dashboard') || query.action === 'dashboard')) {
-    res.statusCode = 200;
-    return res.end(JSON.stringify({
-      counts: {
-        newToday: 2,
-        newThisWeek: 7,
-        unassignedNew: 3,
-        needingFollowUp: 1
-      },
-      byService: {
-        'Land and KIADB': 12,
-        'Approvals and clearances': 8,
-        'Construction': 5,
-        'Subsidies, government benefits and legal services': 4
-      },
-      recentEnquiries: [
-        { id: '1', name: 'Ramesh Vernekar', phone: '+919845012345', service: 'Application Assistance', status: 'new', createdAt: new Date() }
-      ]
-    }));
+    try {
+      const db = getDb();
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+      const [todayRes, weekRes, unassignedRes, followUpRes, recentEnquiries] = await Promise.all([
+        db.select({ count: sql<number>`count(*)::int` }).from(schema.enquiries).where(and(gte(schema.enquiries.created_at, startOfToday), isNull(schema.enquiries.anonymised_at))),
+        db.select({ count: sql<number>`count(*)::int` }).from(schema.enquiries).where(and(gte(schema.enquiries.created_at, sevenDaysAgo), isNull(schema.enquiries.anonymised_at))),
+        db.select({ count: sql<number>`count(*)::int` }).from(schema.enquiries).where(and(eq(schema.enquiries.status, 'new'), isNull(schema.enquiries.assigned_to), isNull(schema.enquiries.anonymised_at))),
+        db.select({ count: sql<number>`count(*)::int` }).from(schema.enquiries).where(and(inArray(schema.enquiries.status, ['new', 'contacted', 'in_progress']), isNull(schema.enquiries.anonymised_at))),
+        db.select({
+          id: schema.enquiries.id,
+          name: schema.enquiries.name,
+          phone: schema.enquiries.phone,
+          company: schema.enquiries.company,
+          service: schema.enquiries.service,
+          status: schema.enquiries.status,
+          created_at: schema.enquiries.created_at
+        })
+          .from(schema.enquiries)
+          .where(isNull(schema.enquiries.anonymised_at))
+          .orderBy(desc(schema.enquiries.created_at))
+          .limit(10)
+      ]);
+
+      res.statusCode = 200;
+      return res.end(JSON.stringify({
+        counts: {
+          newToday: todayRes[0]?.count ?? 0,
+          newThisWeek: weekRes[0]?.count ?? 0,
+          unassignedNew: unassignedRes[0]?.count ?? 0,
+          needingFollowUp: followUpRes[0]?.count ?? 0
+        },
+        recentEnquiries
+      }));
+    } catch (err: any) {
+      console.error('[DASHBOARD ERROR]', err);
+      res.statusCode = 500;
+      return res.end(JSON.stringify({ error: 'Failed to load dashboard metrics' }));
+    }
   }
 
-  // 2. CSV Export (POST /api/admin/enquiries/export)
+  // 2. CSV Export (POST /api/admin/enquiries/export or ?action=export)
   if (req.method === 'POST' && (pathname.includes('/export') || query.action === 'export')) {
     if (user.role === 'viewer') {
       res.statusCode = 403;
       return res.end(JSON.stringify({ error: 'Forbidden. Export requires Admin or Owner role.' }));
     }
 
-    const rows = [
-      { id: 'enq-1', name: '=HYPERLINK("http://evil.com")', phone: '+919916310226', service: 'Application Assistance', status: 'new' },
-      { id: 'enq-2', name: 'Valid User', phone: '+919353128035', service: 'NOC Approvals', status: 'contacted' }
-    ];
+    try {
+      const db = getDb();
+      const rows = await db
+        .select({
+          id: schema.enquiries.id,
+          created_at: schema.enquiries.created_at,
+          name: schema.enquiries.name,
+          phone: schema.enquiries.phone,
+          email: schema.enquiries.email,
+          company: schema.enquiries.company,
+          service: schema.enquiries.service,
+          status: schema.enquiries.status
+        })
+        .from(schema.enquiries)
+        .where(isNull(schema.enquiries.anonymised_at))
+        .orderBy(desc(schema.enquiries.created_at));
 
-    const csvHeader = 'ID,Name,Phone,Service,Status\r\n';
-    const csvRows = rows.map(r => `"${sanitizeCsvCell(r.id)}","${sanitizeCsvCell(r.name)}","${sanitizeCsvCell(r.phone)}","${sanitizeCsvCell(r.service)}","${sanitizeCsvCell(r.status)}"`).join('\r\n');
-    const fullCsv = '\uFEFF' + csvHeader + csvRows; // UTF-8 with BOM
+      await db.insert(schema.auditLog).values({
+        actor_id: user.userId,
+        action: 'enquiries.export',
+        target_type: 'enquiry',
+        metadata: { count: rows.length }
+      });
 
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="kaids-enquiries-${new Date().toISOString().split('T')[0]}.csv"`);
-    res.statusCode = 200;
-    return res.end(fullCsv);
+      const csvHeader = 'ID,Received,Name,Phone,Email,Company,Service,Status\r\n';
+      const csvRows = rows.map(r =>
+        `"${sanitizeCsvCell(r.id)}","${sanitizeCsvCell(r.created_at?.toISOString() || '')}","${sanitizeCsvCell(r.name)}","${sanitizeCsvCell(r.phone)}","${sanitizeCsvCell(r.email || '')}","${sanitizeCsvCell(r.company || '')}","${sanitizeCsvCell(r.service || '')}","${sanitizeCsvCell(r.status)}"`
+      ).join('\r\n');
+      const fullCsv = '\uFEFF' + csvHeader + csvRows;
+
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="kaids-enquiries-${new Date().toISOString().split('T')[0]}.csv"`);
+      res.statusCode = 200;
+      return res.end(fullCsv);
+    } catch (err: any) {
+      console.error('[EXPORT ERROR]', err);
+      res.statusCode = 500;
+      return res.end(JSON.stringify({ error: 'Failed to export enquiries' }));
+    }
+  }
+
+  // 2.1 Enquiries List & Update (GET /api/admin/enquiries, PATCH /api/admin/enquiries/:id)
+  const enquiryIdMatch = pathname.match(/\/enquiries\/([a-f0-9-]+)/i);
+  const targetEnquiryId = enquiryIdMatch ? enquiryIdMatch[1] : (query.id || null);
+
+  if (req.method === 'GET' && (pathname.endsWith('/enquiries') || pathname.endsWith('/enquiries/'))) {
+    try {
+      const db = getDb();
+      const searchQ = (query.q || '').trim();
+      const statusFilter = query.status;
+
+      const conditions: any[] = [isNull(schema.enquiries.anonymised_at)];
+      if (statusFilter && statusFilter !== 'all') {
+        conditions.push(eq(schema.enquiries.status, statusFilter as any));
+      }
+      if (searchQ) {
+        conditions.push(
+          or(
+            ilike(schema.enquiries.name, `%${searchQ}%`),
+            ilike(schema.enquiries.company, `%${searchQ}%`),
+            ilike(schema.enquiries.phone, `%${searchQ}%`),
+            ilike(schema.enquiries.email, `%${searchQ}%`),
+            ilike(schema.enquiries.service, `%${searchQ}%`)
+          )
+        );
+      }
+
+      const rows = await db
+        .select({
+          id: schema.enquiries.id,
+          name: schema.enquiries.name,
+          phone: schema.enquiries.phone,
+          email: schema.enquiries.email,
+          company: schema.enquiries.company,
+          service: schema.enquiries.service,
+          message: schema.enquiries.message,
+          status: schema.enquiries.status,
+          source_page: schema.enquiries.source_page,
+          created_at: schema.enquiries.created_at,
+          updated_at: schema.enquiries.updated_at
+        })
+        .from(schema.enquiries)
+        .where(and(...conditions))
+        .orderBy(desc(schema.enquiries.created_at))
+        .limit(200);
+
+      res.statusCode = 200;
+      return res.end(JSON.stringify({ enquiries: rows, total: rows.length }));
+    } catch (err: any) {
+      console.error('[ENQUIRIES GET ERROR]', err);
+      res.statusCode = 500;
+      return res.end(JSON.stringify({ error: 'Failed to retrieve enquiries' }));
+    }
+  }
+
+  if (req.method === 'PATCH' && pathname.includes('/enquiries/')) {
+    if (user.role === 'viewer') {
+      res.statusCode = 403;
+      return res.end(JSON.stringify({ error: 'Forbidden: Viewer cannot update enquiries' }));
+    }
+    if (!targetEnquiryId) {
+      res.statusCode = 400;
+      return res.end(JSON.stringify({ error: 'Enquiry ID is required' }));
+    }
+
+    const allowedStatuses = ['new', 'contacted', 'in_progress', 'won', 'closed', 'spam'];
+    const body = await readRequestBody(req);
+    const nextStatus = String(body.status || '').trim();
+    if (!allowedStatuses.includes(nextStatus)) {
+      res.statusCode = 400;
+      return res.end(JSON.stringify({ error: 'Invalid enquiry status' }));
+    }
+
+    try {
+      const db = getDb();
+      const existing = await db.select().from(schema.enquiries).where(eq(schema.enquiries.id, targetEnquiryId));
+      if (existing.length === 0) {
+        res.statusCode = 404;
+        return res.end(JSON.stringify({ error: 'Enquiry not found' }));
+      }
+
+      const prevStatus = existing[0].status;
+      const isClosed = ['won', 'closed', 'spam'].includes(nextStatus);
+      const [updated] = await db
+        .update(schema.enquiries)
+        .set({
+          status: nextStatus as any,
+          updated_at: new Date(),
+          closed_at: isClosed ? new Date() : null
+        })
+        .where(eq(schema.enquiries.id, targetEnquiryId))
+        .returning();
+
+      await db.insert(schema.enquiryEvents).values({
+        enquiry_id: targetEnquiryId,
+        actor_id: user.userId,
+        type: 'status_change',
+        from_value: prevStatus,
+        to_value: nextStatus
+      });
+
+      await db.insert(schema.auditLog).values({
+        actor_id: user.userId,
+        action: 'enquiry.status_update',
+        target_type: 'enquiry',
+        target_id: targetEnquiryId,
+        metadata: { from: prevStatus, to: nextStatus }
+      });
+
+      res.statusCode = 200;
+      return res.end(JSON.stringify({ enquiry: updated }));
+    } catch (err: any) {
+      console.error('[ENQUIRIES PATCH ERROR]', err);
+      res.statusCode = 500;
+      return res.end(JSON.stringify({ error: 'Failed to update enquiry' }));
+    }
   }
 
   // 3. Health Endpoint (GET /api/admin/health)
   if (req.method === 'GET' && pathname.endsWith('/health')) {
-    res.statusCode = 200;
+    let dbConnected = false;
+    try {
+      const db = getDb();
+      await db.execute(sql`SELECT 1`);
+      dbConnected = true;
+    } catch {
+      dbConnected = false;
+    }
+    res.statusCode = dbConnected ? 200 : 503;
     return res.end(JSON.stringify({
-      status: 'healthy',
-      database: 'connected',
-      lastCronRun: new Date(Date.now() - 3600000).toISOString(),
+      status: dbConnected ? 'healthy' : 'degraded',
+      database: dbConnected ? 'connected' : 'disconnected',
       timestamp: new Date().toISOString()
     }));
+  }
+
+  // 3.1 Privacy Requests (GET/POST /api/admin/privacy, PATCH /api/admin/privacy/:id)
+  const privacyIdMatch = pathname.match(/\/privacy\/([a-f0-9-]+)/i);
+  const targetPrivacyId = privacyIdMatch ? privacyIdMatch[1] : null;
+
+  if (req.method === 'GET' && (pathname.endsWith('/privacy') || pathname.endsWith('/privacy/'))) {
+    try {
+      const db = getDb();
+      const rows = await db
+        .select()
+        .from(schema.privacyRequests)
+        .orderBy(desc(schema.privacyRequests.received_at))
+        .limit(100);
+      res.statusCode = 200;
+      return res.end(JSON.stringify({ requests: rows }));
+    } catch (err: any) {
+      console.error('[PRIVACY GET ERROR]', err);
+      res.statusCode = 500;
+      return res.end(JSON.stringify({ error: 'Failed to load privacy requests' }));
+    }
+  }
+
+  if (req.method === 'POST' && (pathname.endsWith('/privacy') || pathname.endsWith('/privacy/'))) {
+    if (user.role === 'viewer') {
+      res.statusCode = 403;
+      return res.end(JSON.stringify({ error: 'Forbidden' }));
+    }
+    const body = await readRequestBody(req);
+    const requesterName = String(body.requester_name || '').trim();
+    const requesterContact = String(body.requester_contact || '').trim();
+    const channel = ['email', 'phone', 'form'].includes(body.channel) ? body.channel : 'email';
+    const type = ['access', 'correction', 'erasure', 'withdraw_consent', 'grievance', 'nominate'].includes(body.type)
+      ? body.type
+      : 'access';
+
+    if (!requesterName || !requesterContact) {
+      res.statusCode = 400;
+      return res.end(JSON.stringify({ error: 'Requester name and contact are required' }));
+    }
+
+    try {
+      const db = getDb();
+      const dueBy = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+      const [created] = await db
+        .insert(schema.privacyRequests)
+        .values({
+          channel,
+          requester_name: requesterName,
+          requester_contact: requesterContact,
+          type,
+          due_by: dueBy,
+          handled_by: user.userId
+        })
+        .returning();
+
+      await db.insert(schema.auditLog).values({
+        actor_id: user.userId,
+        action: 'privacy.create',
+        target_type: 'privacy_request',
+        target_id: created.id,
+        metadata: { type, channel }
+      });
+
+      res.statusCode = 201;
+      return res.end(JSON.stringify({ request: created }));
+    } catch (err: any) {
+      console.error('[PRIVACY POST ERROR]', err);
+      res.statusCode = 500;
+      return res.end(JSON.stringify({ error: 'Failed to create privacy request' }));
+    }
+  }
+
+  if (req.method === 'PATCH' && targetPrivacyId) {
+    if (user.role === 'viewer') {
+      res.statusCode = 403;
+      return res.end(JSON.stringify({ error: 'Forbidden' }));
+    }
+    const body = await readRequestBody(req);
+    const status = String(body.status || '').trim();
+    const allowed = ['received', 'verifying', 'in_progress', 'completed', 'rejected'];
+    if (!allowed.includes(status)) {
+      res.statusCode = 400;
+      return res.end(JSON.stringify({ error: 'Invalid privacy request status' }));
+    }
+
+    try {
+      const db = getDb();
+      const [updated] = await db
+        .update(schema.privacyRequests)
+        .set({
+          status: status as any,
+          handled_by: user.userId,
+          resolution_note: body.resolution_note !== undefined ? String(body.resolution_note) : undefined,
+          completed_at: ['completed', 'rejected'].includes(status) ? new Date() : null
+        })
+        .where(eq(schema.privacyRequests.id, targetPrivacyId))
+        .returning();
+
+      if (!updated) {
+        res.statusCode = 404;
+        return res.end(JSON.stringify({ error: 'Privacy request not found' }));
+      }
+
+      await db.insert(schema.auditLog).values({
+        actor_id: user.userId,
+        action: 'privacy.update',
+        target_type: 'privacy_request',
+        target_id: targetPrivacyId,
+        metadata: { status }
+      });
+
+      res.statusCode = 200;
+      return res.end(JSON.stringify({ request: updated }));
+    } catch (err: any) {
+      console.error('[PRIVACY PATCH ERROR]', err);
+      res.statusCode = 500;
+      return res.end(JSON.stringify({ error: 'Failed to update privacy request' }));
+    }
+  }
+
+  // 3.2 Audit Log (GET /api/admin/audit)
+  if (req.method === 'GET' && (pathname.endsWith('/audit') || pathname.endsWith('/audit/'))) {
+    try {
+      const db = getDb();
+      const rows = await db
+        .select({
+          id: schema.auditLog.id,
+          at: schema.auditLog.at,
+          action: schema.auditLog.action,
+          target_type: schema.auditLog.target_type,
+          target_id: schema.auditLog.target_id,
+          metadata: schema.auditLog.metadata,
+          actor_email: schema.adminUsers.email,
+          actor_name: schema.adminUsers.name
+        })
+        .from(schema.auditLog)
+        .leftJoin(schema.adminUsers, eq(schema.auditLog.actor_id, schema.adminUsers.id))
+        .orderBy(desc(schema.auditLog.at))
+        .limit(100);
+
+      res.statusCode = 200;
+      return res.end(JSON.stringify({ logs: rows }));
+    } catch (err: any) {
+      console.error('[AUDIT GET ERROR]', err);
+      res.statusCode = 500;
+      return res.end(JSON.stringify({ error: 'Failed to load audit log' }));
+    }
+  }
+
+  // 3.3 Settings (GET/PATCH /api/admin/settings)
+  if (pathname.endsWith('/settings') || pathname.endsWith('/settings/')) {
+    if (req.method === 'GET') {
+      try {
+        const db = getDb();
+        const rows = await db.select().from(schema.settings).where(eq(schema.settings.id, 1));
+        const current = rows[0] || {
+          id: 1,
+          notification_inboxes: process.env.NOTIFY_TO || '',
+          retention_months: 24,
+          turnstile_enabled: 'false',
+          privacy_contact_block: 'Karnataka Industrial Documentation Services (KAIDS), Bengaluru'
+        };
+        res.statusCode = 200;
+        return res.end(JSON.stringify({ settings: current }));
+      } catch (err: any) {
+        console.error('[SETTINGS GET ERROR]', err);
+        res.statusCode = 500;
+        return res.end(JSON.stringify({ error: 'Failed to load settings' }));
+      }
+    }
+
+    if (req.method === 'PATCH') {
+      if (user.role === 'viewer') {
+        res.statusCode = 403;
+        return res.end(JSON.stringify({ error: 'Forbidden' }));
+      }
+      const body = await readRequestBody(req);
+      const notificationInboxes = String(body.notification_inboxes || '').trim();
+      const retentionMonths = Math.max(1, Math.min(120, parseInt(body.retention_months, 10) || 24));
+      const turnstileEnabled = body.turnstile_enabled === 'true' || body.turnstile_enabled === true ? 'true' : 'false';
+      const privacyContactBlock = String(body.privacy_contact_block || '').trim();
+
+      try {
+        const db = getDb();
+        const [saved] = await db
+          .insert(schema.settings)
+          .values({
+            id: 1,
+            notification_inboxes: notificationInboxes,
+            retention_months: retentionMonths,
+            turnstile_enabled: turnstileEnabled,
+            privacy_contact_block: privacyContactBlock
+          })
+          .onConflictDoUpdate({
+            target: schema.settings.id,
+            set: {
+              notification_inboxes: notificationInboxes,
+              retention_months: retentionMonths,
+              turnstile_enabled: turnstileEnabled,
+              privacy_contact_block: privacyContactBlock
+            }
+          })
+          .returning();
+
+        await db.insert(schema.auditLog).values({
+          actor_id: user.userId,
+          action: 'settings.update',
+          target_type: 'settings',
+          target_id: '1',
+          metadata: { retentionMonths, turnstileEnabled }
+        });
+
+        res.statusCode = 200;
+        return res.end(JSON.stringify({ settings: saved }));
+      } catch (err: any) {
+        console.error('[SETTINGS PATCH ERROR]', err);
+        res.statusCode = 500;
+        return res.end(JSON.stringify({ error: 'Failed to update settings' }));
+      }
+    }
   }
 
   // 4. CLIENT MANAGER ENDPOINTS

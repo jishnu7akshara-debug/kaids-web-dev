@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings | KAIDS Admin</title>
+  <link rel="stylesheet" href="admin.css">
+  <link rel="icon" href="../assets/img/favicon-32.png">
+</head>
+<body class="admin-body">
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar-brand">
+      <img src="../assets/img/kaids-seal.webp" width="32" height="32" alt="">
+      <span>KAIDS Admin</span>
+    </div>
+    <nav class="admin-nav" aria-label="Admin Navigation">
+      <a href="/admin/">Dashboard</a>
+      <a href="/admin/enquiries.html">Enquiries</a>
+      <a href="/admin/clients.html">Clients</a>
+      <a href="/admin/privacy.html">Privacy requests</a>
+      <a href="/admin/audit.html">Audit log</a>
+      <a href="/admin/settings.html" aria-current="page">Settings</a>
+    </nav>
+  </aside>
+
+  <main class="admin-main">
+    <header class="admin-header">
+      <h1>System Settings</h1>
+      <button class="btn btn-quiet btn-header-sm" id="logout-btn">Sign out</button>
+    </header>
+
+    <div class="admin-content">
+      <form id="settings-form" class="admin-tile">
+        <div class="field">
+          <label for="set-inboxes">Notification Inboxes (comma-separated emails)</label>
+          <input type="text" id="set-inboxes" placeholder="admin@kaids.in">
+        </div>
+        <div class="field">
+          <label for="set-retention">Enquiry Retention Period (months)</label>
+          <input type="number" id="set-retention" min="1" max="120" value="24">
+        </div>
+        <div class="field">
+          <label class="form-check">
+            <input type="checkbox" id="set-turnstile">
+            <span>Enable Cloudflare Turnstile verification on public forms</span>
+          </label>
+        </div>
+        <div class="field">
+          <label for="set-privacy-contact">Privacy Officer Contact Block</label>
+          <textarea id="set-privacy-contact" rows="3"></textarea>
+        </div>
+        <p id="settings-status" class="note is-hidden" role="status"></p>
+        <div>
+          <button type="submit" class="btn" id="btn-save-settings">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script type="module" src="settings.js"></script>
+</body>
+</html>

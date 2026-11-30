@@ -1,4 +1,5 @@
 // KAIDS Admin Client Manager
+import { wireLogout } from './common.js';
 let csrfToken = '';
 let currentUser = null;
 let allClients = [];
@@ -58,6 +59,7 @@ async function init() {
 
     await loadClients();
     setupEventListeners();
+    wireLogout();
   } catch (err) {
     console.error('Initialization error:', err);
   }
