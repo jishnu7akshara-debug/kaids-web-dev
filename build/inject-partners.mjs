@@ -11,8 +11,8 @@ function escapeHtml(str = '') {
 
 export function generateHomePartnersHtml(partners) {
   const cardsHtml = partners.map((p) => {
-    return `          <!-- TODO-CONFIRM: Verify photo-to-name mapping for ${p.slug} -->
-          <article class="partner-card" data-reveal>
+    const roleHtml = p.role ? `\n              <p class="partner-role">${escapeHtml(p.role)}</p>` : '';
+    return `          <article class="partner-card" data-reveal>
             <figure class="photo partner-photo">
               <picture>
                 <source type="image/avif" srcset="${p.image.base}-480.avif 480w, ${p.image.base}-800.avif 800w, ${p.image.base}-1200.avif 1200w" sizes="(min-width: 62rem) 16rem, (min-width: 40rem) 14rem, 6.5rem">
@@ -21,7 +21,7 @@ export function generateHomePartnersHtml(partners) {
               </picture>
             </figure>
             <div class="partner-card-body">
-              <h3 class="partner-name">${escapeHtml(p.name)}</h3>
+              <h3 class="partner-name">${escapeHtml(p.name)}</h3>${roleHtml}
               <p class="partner-line">${escapeHtml(p.cardLine)}</p>
               <a href="partners.html#${p.slug}" class="btn-read-bio" data-partner-open="${p.slug}" aria-haspopup="dialog">
                 <span>Read bio</span>
@@ -76,7 +76,7 @@ export function generateDialogsHtml(partners) {
             </picture>
           </figure>
           <div class="dialog-body">
-            <h2 id="dialog-title-${p.slug}">${escapeHtml(p.name)}</h2>
+            <h2 id="dialog-title-${p.slug}">${escapeHtml(p.name)}</h2>${p.role ? `\n            <p class="partner-role">${escapeHtml(p.role)}</p>` : ''}
             <div class="dialog-divider"></div>
             <p class="dialog-bio">${escapeHtml(p.bio)}</p>
             <div class="dialog-focus">
@@ -124,9 +124,9 @@ export function generatePartnersPageHtml(partners) {
     const isFirst = idx === 0;
     const focusAreasList = p.focusAreas.map(fa => `              <li>${escapeHtml(fa)}</li>`).join('\n');
     const isEven = idx % 2 === 1;
+    const roleHtml = p.role ? `\n            <p class="partner-role" data-reveal>${escapeHtml(p.role)}</p>` : '';
 
-    return `      <!-- TODO-CONFIRM: Verify photo-to-name mapping for ${p.slug} -->
-      <article class="partner-profile ${isEven ? 'is-reversed' : ''}" id="${p.slug}">
+    return `      <article class="partner-profile ${isEven ? 'is-reversed' : ''}" id="${p.slug}">
         <div class="wrap profile-grid">
           <figure class="photo profile-photo" data-reveal>
             <picture>
@@ -136,7 +136,7 @@ export function generatePartnersPageHtml(partners) {
             </picture>
           </figure>
           <div class="profile-content" data-stagger>
-            <h2 data-reveal="mask">${escapeHtml(p.name)}</h2>
+            <h2 data-reveal="mask">${escapeHtml(p.name)}</h2>${roleHtml}
             <div class="dialog-divider" data-reveal></div>
             <p class="lead" data-reveal>${escapeHtml(p.cardLine)}</p>
             <p class="profile-bio" data-reveal>${escapeHtml(p.bio)}</p>

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Partners Section & Bio Pop-up Dialogs', () => {
-  test('Home page displays Partners section with 3 cards and no role lines', async ({ page }) => {
+  test('Home page displays Partners section with 3 cards and designations', async ({ page }) => {
     await page.goto('/');
 
     const section = page.locator('#partners');
@@ -9,11 +9,12 @@ test.describe('Partners Section & Bio Pop-up Dialogs', () => {
 
     const cards = section.locator('.partner-card');
     await expect(cards).toHaveCount(3);
-    await expect(section.locator('.partner-role')).toHaveCount(0);
+    await expect(section.locator('.partner-role')).toHaveCount(3);
 
     // Verify first partner card content
     const firstCard = cards.first();
     await expect(firstCard.locator('.partner-name')).toContainText('Gurunath D Vernekar');
+    await expect(firstCard.locator('.partner-role')).toHaveText('Partner, Market Analyst');
     await expect(firstCard.locator('.partner-line')).toContainText("Has worked with Bengaluru's land and industrial authorities since 2000.");
 
     // Check images
@@ -38,7 +39,7 @@ test.describe('Partners Section & Bio Pop-up Dialogs', () => {
     const dialog = page.locator('#dialog-partner-1');
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveAttribute('open', '');
-    await expect(dialog.locator('.partner-role')).toHaveCount(0);
+    await expect(dialog.locator('.partner-role')).toHaveText('Partner, Market Analyst');
 
     // Focus trapped or moved inside dialog
     const closeBtn = dialog.locator('.dialog-close');
@@ -169,21 +170,24 @@ test.describe('Dedicated /partners Page', () => {
     await expect(inpageNav.locator('a[href="#partner-2"]')).toContainText('Tejas');
     await expect(inpageNav.locator('a[href="#partner-3"]')).toContainText('Ajay');
 
-    // Check 3 partner profile articles, zero role lines
+    // Check 3 partner profile articles with confirmed designations
     const profiles = page.locator('.partner-profile');
     await expect(profiles).toHaveCount(3);
-    await expect(page.locator('.partner-role')).toHaveCount(0);
+    await expect(page.locator('.partner-role')).toHaveCount(3);
 
     const p1 = page.locator('#partner-1');
     await expect(p1.locator('h2')).toHaveText('Gurunath D Vernekar');
+    await expect(p1.locator('.partner-role')).toHaveText('Partner, Market Analyst');
     await expect(p1.locator('.profile-bio')).toContainText('Gurunath founded Verna Developers in 2000');
     await expect(p1.locator('.focus-list li')).toHaveCount(3);
 
     const p2 = page.locator('#partner-2');
     await expect(p2.locator('h2')).toHaveText('Tejas G Vernekar');
+    await expect(p2.locator('.partner-role')).toHaveText('Partner, Legal');
 
     const p3 = page.locator('#partner-3');
     await expect(p3.locator('h2')).toHaveText('Ajay G Vernekar');
+    await expect(p3.locator('.partner-role')).toHaveText('Partner, Finance & Marketing');
 
     // Check JSON-LD schema has no jobTitle
     const schemaScript = page.locator('script[type="application/ld+json"]');
