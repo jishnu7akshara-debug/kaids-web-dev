@@ -95,8 +95,10 @@ export default async function handler(req: any, res: any) {
         const db = getDb();
         const rows = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.email, email));
         if (rows.length > 0) userFound = rows[0];
-      } catch (err) {
+      } catch (err: any) {
         console.error('[AUTH DB ERROR]', err);
+        res.statusCode = 500;
+        return res.end(JSON.stringify({ error: 'Server configuration or database error' }));
       }
 
       if (!userFound || userFound.disabled_at) {
