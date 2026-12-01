@@ -124,8 +124,11 @@ export function createSessionCookie(token: string): string {
 }
 
 export function generateCsrfToken(sessionId: string): string {
-  const env = getEnv();
-  return crypto.createHmac('sha256', env.SESSION_SECRET).update(sessionId).digest('hex');
+  const secret = process.env.SESSION_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error('SESSION_SECRET is not configured');
+  }
+  return crypto.createHmac('sha256', secret).update(sessionId).digest('hex');
 }
 
 export function verifyCsrfToken(sessionId: string, token: string): boolean {

@@ -34,8 +34,8 @@ export async function dummyVerify(): Promise<void> {
 
 // IP Anonymisation / Hashing with Salt
 export function hashIp(ip: string): string {
-  const env = getEnv();
-  return crypto.createHmac('sha256', env.IP_HASH_SALT).update(ip.trim()).digest('hex');
+  const salt = process.env.IP_HASH_SALT || 'kaids-default-ip-salt';
+  return crypto.createHmac('sha256', salt).update(ip.trim()).digest('hex');
 }
 
 // Session Token SHA-256

@@ -98,7 +98,10 @@ export default async function handler(req: any, res: any) {
       } catch (err: any) {
         console.error('[AUTH DB ERROR]', err);
         res.statusCode = 500;
-        return res.end(JSON.stringify({ error: 'Server configuration or database error' }));
+        const msg = err?.message?.includes('DATABASE_URL')
+          ? 'DATABASE_URL is not configured on the server'
+          : 'Server configuration or database error';
+        return res.end(JSON.stringify({ error: msg }));
       }
 
       if (!userFound || userFound.disabled_at) {

@@ -1,16 +1,14 @@
-import { Pool, neonConfig } from '@neondatabase/serverless';
-import { drizzle } from 'drizzle-orm/neon-serverless';
+import { neon } from '@neondatabase/serverless';
+import { drizzle } from 'drizzle-orm/neon-http';
 import * as schema from './schema.js';
-import { getEnv } from '../lib/env.js';
-
-let pool: Pool | null = null;
 
 export function getDb() {
-  const env = getEnv();
-  if (!pool) {
-    pool = new Pool({ connectionString: env.DATABASE_URL });
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL is not configured');
   }
-  return drizzle(pool, { schema });
+  const sql = neon(databaseUrl);
+  return drizzle(sql, { schema });
 }
 
 export { schema };
