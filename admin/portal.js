@@ -11,17 +11,16 @@ const loginPass = document.getElementById('portal-password');
 const loginError = document.getElementById('portal-login-error');
 const loginBtn = document.getElementById('portal-login-btn');
 
-const topbarTitle = document.getElementById('topbar-title');
-const topbarActions = document.getElementById('topbar-actions');
+const topbarSectionName = document.getElementById('topbar-section-name');
 const sidebarUserLabel = document.getElementById('sidebar-user-label');
 
 const TAB_TITLES = {
-  overview: 'Operational Overview',
+  overview: 'Portal Overview',
   enquiries: 'Lead Enquiries',
-  clients: 'Corporate Clients Directory',
-  privacy: 'DPDP Privacy Requests',
-  audit: 'System Audit Log',
-  settings: 'System Settings & Security'
+  clients: 'Corporate Clients',
+  privacy: 'Privacy Requests',
+  audit: 'Audit Log',
+  settings: 'Settings & Security'
 };
 
 const ENQ_STATUS_OPTIONS = [
@@ -50,7 +49,7 @@ async function checkSession() {
     }
     csrfToken = data.csrfToken || '';
     if (sidebarUserLabel && data.user?.name) {
-      sidebarUserLabel.textContent = `Signed in: ${data.user.name}`;
+      sidebarUserLabel.innerHTML = `Signed in as <b>${escapeHtml(data.user.name)}</b>`;
     }
     showApp();
   } catch {
@@ -98,6 +97,21 @@ loginForm?.addEventListener('submit', async (e) => {
 
 wireLogout('logout-btn');
 
+document.getElementById('toggle-pass-btn')?.addEventListener('click', () => {
+  if (!loginPass) return;
+  loginPass.type = loginPass.type === 'password' ? 'text' : 'password';
+});
+
+document.getElementById('open-reset-pass-btn')?.addEventListener('click', () => {
+  switchTab('settings');
+  setTimeout(() => document.getElementById('pwd-current')?.focus(), 50);
+});
+
+document.getElementById('btn-export-csv')?.addEventListener('click', exportCsv);
+document.getElementById('btn-publish')?.addEventListener('click', publishSite);
+document.getElementById('btn-add-client')?.addEventListener('click', () => openClientDrawer());
+document.getElementById('btn-add-privacy')?.addEventListener('click', openPrivacyDrawer);
+
 // ==================== TAB NAVIGATION ====================
 document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -115,8 +129,7 @@ function switchTab(tab) {
   document.querySelectorAll('.portal-tab').forEach((sec) => {
     sec.classList.toggle('is-hidden', sec.id !== `tab-${tab}`);
   });
-  if (topbarTitle) topbarTitle.textContent = TAB_TITLES[tab] || 'Executive Console';
-  renderTopbarActions(tab);
+  if (topbarSectionName) topbarSectionName.textContent = TAB_TITLES[tab] || 'Executive Console';
 
   if (tab === 'overview') loadOverview();
   if (tab === 'enquiries') loadEnquiries();
@@ -124,26 +137,6 @@ function switchTab(tab) {
   if (tab === 'privacy') loadPrivacyRequests();
   if (tab === 'audit') loadAuditLog();
   if (tab === 'settings') loadSettings();
-}
-
-function renderTopbarActions(tab) {
-  if (!topbarActions) return;
-  if (tab === 'enquiries') {
-    topbarActions.innerHTML = '<button type="button" class="btn btn-quiet btn-header-sm" id="btn-export-csv">Export CSV</button>';
-    document.getElementById('btn-export-csv')?.addEventListener('click', exportCsv);
-  } else if (tab === 'clients') {
-    topbarActions.innerHTML = `
-      <button type="button" class="btn btn-quiet btn-header-sm" id="btn-publish">Publish Changes</button>
-      <button type="button" class="btn btn-header-sm" id="btn-add-client">+ Add Client</button>
-    `;
-    document.getElementById('btn-publish')?.addEventListener('click', publishSite);
-    document.getElementById('btn-add-client')?.addEventListener('click', () => openClientDrawer());
-  } else if (tab === 'privacy') {
-    topbarActions.innerHTML = '<button type="button" class="btn btn-header-sm" id="btn-add-privacy">+ Log Request</button>';
-    document.getElementById('btn-add-privacy')?.addEventListener('click', openPrivacyDrawer);
-  } else {
-    topbarActions.innerHTML = '';
-  }
 }
 
 async function loadAllCounts() {
@@ -314,7 +307,7 @@ async function exportCsv() {
 // ==================== CLIENTS ====================
 const clientSearch = document.getElementById('client-search');
 const clientStatusFilter = document.getElementById('client-status-filter');
-const clientTableBody = document.getElementById('client-table-body');
+const clientsGrid = document.getElementById('clients-grid');
 const clientTotalCount = document.getElementById('client-total-count');
 const clientDrawerOverlay = document.getElementById('client-drawer-overlay');
 const drawerTitle = document.getElementById('drawer-title');
@@ -366,7 +359,7 @@ btnRemoveLogo?.addEventListener('click', (e) => {
   if (checkLogoGrid) checkLogoGrid.checked = false;
 });
 
-clientTableBody?.addEventListener('click', (e) => {
+clientsGrid?.addEventListener('click', (e) => {
   const target = e.target.closest('button');
   if (!target) return;
   const action = target.getAttribute('data-action');
@@ -403,23 +396,23 @@ async function loadClients() {
     allClients = data.clients || [];
     renderClientsTable(allClients, isTrash);
   } catch {
-    if (clientTableBody) clientTableBody.innerHTML = '<tr><td colspan="6" class="admin-table-msg admin-table-msg--error">Error loading clients.</td></tr>';
+    if (clientsGrid) clientsGrid.innerHTML = '<div class="admin-table-msg admin-table-msg--error">Error loading clients.</div>';
   }
 }
 
 function renderClientsTable(clients, isTrash) {
   if (clientTotalCount) clientTotalCount.textContent = `${clients.length} client${clients.length === 1 ? '' : 's'} listed`;
-  if (!clientTableBody) return;
+  if (!clientsGrid) return;
   if (clients.length === 0) {
-    clientTableBody.innerHTML = '<tr><td colspan="6" class="admin-table-msg">No clients found matching the filter criteria.</td></tr>';
+    clientsGrid.innerHTML = '<div class="admin-table-msg">No clients found matching the filter criteria.</div>';
     return;
   }
 
-  clientTableBody.innerHTML = clients.map((client, index) => {
+  clientsGrid.innerHTML = clients.map((client, index) => {
     const isDeleted = Boolean(client.deleted_at);
     const logoHtml = client.logo_key
-      ? `<img class="client-logo-thumb" src="/${escapeHtml(client.logo_key)}" alt="" loading="lazy">`
-      : '<div class="client-logo-placeholder">No logo</div>';
+      ? `<img src="/${escapeHtml(client.logo_key)}" alt="${escapeHtml(client.name)}" loading="lazy">`
+      : '<span class="client-logo-empty">No Logo Uploaded</span>';
     const statusBadge = isDeleted
       ? '<span class="status-chip" data-status="deleted">Deleted</span>'
       : `<span class="status-chip" data-status="${escapeHtml(client.status)}">${escapeHtml(client.status)}</span>`;
@@ -431,31 +424,29 @@ function renderClientsTable(clients, isTrash) {
       </div>
     `;
     const orderControls = isTrash
-      ? '<span class="note">—</span>'
+      ? ''
       : `<div class="order-controls">
           <button type="button" class="order-btn" data-action="move-up" data-id="${escapeHtml(client.id)}" ${index === 0 ? 'disabled' : ''} title="Move up">&#9650;</button>
           <button type="button" class="order-btn" data-action="move-down" data-id="${escapeHtml(client.id)}" ${index === clients.length - 1 ? 'disabled' : ''} title="Move down">&#9660;</button>
         </div>`;
     const actionsHtml = isDeleted
       ? `<button type="button" class="btn btn-quiet btn-sm" data-action="restore" data-id="${escapeHtml(client.id)}">Restore</button>`
-      : `<div class="admin-row-actions">
-          <button type="button" class="btn btn-quiet btn-sm" data-action="edit" data-id="${escapeHtml(client.id)}">Edit</button>
-          <button type="button" class="btn btn-quiet btn-sm" data-action="toggle-status" data-id="${escapeHtml(client.id)}" data-current="${escapeHtml(client.status)}">${client.status === 'published' ? 'Hide' : 'Show'}</button>
-          <button type="button" class="btn btn-quiet btn-sm btn-danger" data-action="delete" data-id="${escapeHtml(client.id)}">Delete</button>
-        </div>`;
+      : `<button type="button" class="btn btn-quiet btn-sm" data-action="edit" data-id="${escapeHtml(client.id)}">Edit</button>
+         <button type="button" class="btn btn-quiet btn-sm" data-action="toggle-status" data-id="${escapeHtml(client.id)}" data-current="${escapeHtml(client.status)}">${client.status === 'published' ? 'Hide' : 'Show'}</button>
+         <button type="button" class="btn btn-quiet btn-sm btn-danger" data-action="delete" data-id="${escapeHtml(client.id)}">Delete</button>`;
 
     return `
-      <tr>
-        <td>${orderControls}</td>
-        <td>${logoHtml}</td>
-        <td>
-          <div class="admin-client-name">${escapeHtml(client.name)}</div>
-          ${client.location ? `<div class="note">${escapeHtml(client.location)}</div>` : ''}
-        </td>
-        <td>${placementChips}</td>
-        <td>${statusBadge}</td>
-        <td>${actionsHtml}</td>
-      </tr>
+      <article class="client-admin-card">
+        <div class="client-logo-box">${logoHtml}</div>
+        <h4>${escapeHtml(client.name)}</h4>
+        <div class="client-sector">${escapeHtml(client.location || 'Industrial Client')}</div>
+        <div class="client-card-meta">
+          ${statusBadge}
+          ${orderControls}
+        </div>
+        ${placementChips}
+        <div class="card-actions-group">${actionsHtml}</div>
+      </article>
     `;
   }).join('');
 }

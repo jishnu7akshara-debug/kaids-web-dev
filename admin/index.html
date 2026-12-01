@@ -16,12 +16,17 @@
       <div class="login-badge">Authorized Access Only</div>
       <img src="/assets/img/kaids-seal.webp" alt="KAIDS" class="login-logo">
       <h2>Executive Control Center</h2>
-      <p class="sub">Sign in to manage client enquiries, corporate directory, privacy requests, and system settings.</p>
+      <p class="sub">Sign in to manage corporate clients, lead enquiries, privacy requests, and system settings.</p>
 
       <form id="portal-login-form" class="admin-login-form" novalidate>
         <div class="field">
           <label for="portal-password">Master Password</label>
-          <input type="password" id="portal-password" name="password" placeholder="Enter master password..." autocomplete="current-password" required autofocus>
+          <div class="pass-wrap">
+            <input type="password" id="portal-password" name="password" placeholder="Enter master password..." autocomplete="current-password" required autofocus>
+            <button type="button" id="toggle-pass-btn" class="pass-toggle-btn" aria-label="Toggle password visibility" title="Toggle password visibility">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </div>
         <p id="portal-login-error" class="field-error" role="alert"></p>
         <button type="submit" class="btn admin-login-btn" id="portal-login-btn">Unlock Admin Portal &rarr;</button>
@@ -80,24 +85,43 @@
       <div class="sidebar-footer">
         <div class="user-tag">
           <span class="user-dot"></span>
-          <span id="sidebar-user-label">Signed in: KAIDS Owner</span>
+          <span id="sidebar-user-label">Signed in as <b>Administrator</b></span>
         </div>
+        <button id="open-reset-pass-btn" class="sidebar-footer-btn sidebar-reset-btn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Reset Password</span>
+        </button>
         <div class="sidebar-footer-actions">
-          <a href="/" target="_blank" rel="noopener" class="sidebar-footer-btn">Live Site &nearr;</a>
-          <button type="button" id="logout-btn" class="sidebar-footer-btn">Sign out</button>
+          <a href="/" target="_blank" rel="noopener" class="sidebar-footer-btn">Public Site &nearr;</a>
+          <button type="button" id="logout-btn" class="sidebar-footer-btn">Log Out</button>
         </div>
       </div>
     </aside>
 
-    <main class="admin-main">
-      <header class="admin-header">
-        <h1 id="topbar-title">Operational Overview</h1>
-        <div class="admin-toolbar-group" id="topbar-actions"></div>
+    <div class="admin-main-wrap">
+      <header class="admin-topbar">
+        <div class="topbar-crumb">
+          <span>KAIDS Console</span>
+          <span>/</span>
+          <strong id="topbar-section-name">Portal Overview</strong>
+        </div>
+        <div class="topbar-pill">
+          <span class="topbar-dot"></span>
+          <span>Live Database Synced</span>
+        </div>
       </header>
 
-      <div class="admin-content">
+      <main class="admin-container">
         <!-- TAB: OVERVIEW -->
         <section id="tab-overview" class="portal-tab">
+          <div class="section-header-row">
+            <div>
+              <h1>Portal Overview &amp; Telemetry</h1>
+              <p>Summary of client enquiries, pending follow-ups, and active corporate directory.</p>
+            </div>
+            <button type="button" class="btn" id="btn-goto-enquiries">View Lead Enquiries</button>
+          </div>
+
           <div class="admin-tiles" aria-label="Operational Metrics">
             <div class="admin-tile">
               <span class="note">New Today</span>
@@ -123,7 +147,6 @@
 
           <div class="admin-section-head">
             <h2>Recent Enquiries</h2>
-            <button type="button" class="btn btn-quiet btn-header-sm" id="btn-goto-enquiries">View all enquiries</button>
           </div>
           <div class="admin-table-wrap">
             <table class="admin-table">
@@ -145,6 +168,14 @@
 
         <!-- TAB: ENQUIRIES -->
         <section id="tab-enquiries" class="portal-tab is-hidden">
+          <div class="section-header-row">
+            <div>
+              <h1>Lead Enquiries &amp; Service Requests</h1>
+              <p>Direct submissions from industrial clients seeking KIADB allotment, NOCs, and approvals.</p>
+            </div>
+            <button type="button" class="btn btn-quiet" id="btn-export-csv">Download CSV</button>
+          </div>
+
           <div class="admin-filter-bar">
             <div class="admin-toolbar-group">
               <div class="field admin-search-field">
@@ -186,8 +217,19 @@
           </div>
         </section>
 
-        <!-- TAB: CLIENTS -->
+        <!-- TAB: CLIENTS (VERNA CARD GRID) -->
         <section id="tab-clients" class="portal-tab is-hidden">
+          <div class="section-header-row">
+            <div>
+              <h1>Corporate Client Logos &amp; Directory</h1>
+              <p>Add new client logos, edit company details, delete entries, and publish changes to the website.</p>
+            </div>
+            <div class="admin-toolbar-group">
+              <button type="button" class="btn btn-quiet" id="btn-publish">Publish Changes</button>
+              <button type="button" class="btn" id="btn-add-client">+ Add New Client</button>
+            </div>
+          </div>
+
           <div class="admin-toolbar">
             <div class="admin-toolbar-group">
               <div class="field admin-field-search">
@@ -207,27 +249,21 @@
             </div>
           </div>
 
-          <div class="admin-table-wrap">
-            <table class="admin-table">
-              <thead>
-                <tr>
-                  <th scope="col" class="col-order">Order</th>
-                  <th scope="col" class="col-logo">Logo</th>
-                  <th scope="col">Name &amp; Location</th>
-                  <th scope="col">Placements</th>
-                  <th scope="col" class="col-status">Status</th>
-                  <th scope="col" class="col-actions">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="client-table-body">
-                <tr><td colspan="6" class="admin-table-msg">Loading clients...</td></tr>
-              </tbody>
-            </table>
+          <div class="clients-admin-grid" id="clients-grid">
+            <!-- Rendered dynamically as Verna-style cards -->
           </div>
         </section>
 
         <!-- TAB: PRIVACY -->
         <section id="tab-privacy" class="portal-tab is-hidden">
+          <div class="section-header-row">
+            <div>
+              <h1>DPDP Privacy Requests</h1>
+              <p>Track and resolve data access, correction, and erasure requests within statutory timelines.</p>
+            </div>
+            <button type="button" class="btn" id="btn-add-privacy">+ Log Request</button>
+          </div>
+
           <div class="admin-table-wrap">
             <table class="admin-table">
               <thead>
@@ -250,6 +286,13 @@
 
         <!-- TAB: AUDIT -->
         <section id="tab-audit" class="portal-tab is-hidden">
+          <div class="section-header-row">
+            <div>
+              <h1>System Audit Log</h1>
+              <p>Immutable chronological record of administrative actions across the console.</p>
+            </div>
+          </div>
+
           <div class="admin-table-wrap">
             <table class="admin-table">
               <thead>
@@ -270,6 +313,13 @@
 
         <!-- TAB: SETTINGS -->
         <section id="tab-settings" class="portal-tab is-hidden">
+          <div class="section-header-row">
+            <div>
+              <h1>System Settings &amp; Security</h1>
+              <p>Configure notification inboxes, retention policies, and reset your admin password.</p>
+            </div>
+          </div>
+
           <form id="settings-form" class="admin-tile">
             <h2>System Settings</h2>
             <div class="field">
@@ -316,8 +366,8 @@
             </div>
           </form>
         </section>
-      </div>
-    </main>
+      </main>
+    </div>
   </div>
 
   <!-- Add / Edit Client Drawer -->
