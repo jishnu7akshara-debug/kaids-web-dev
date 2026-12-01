@@ -305,9 +305,6 @@ const fieldLocation = document.getElementById('field-location');
 const fieldLogoKey = document.getElementById('field-logo-key');
 const fieldLogoW = document.getElementById('field-logo-w');
 const fieldLogoH = document.getElementById('field-logo-h');
-const checkHomeStrip = document.getElementById('check-home-strip');
-const checkLogoGrid = document.getElementById('check-logo-grid');
-const checkNameList = document.getElementById('check-name-list');
 const fieldStatus = document.getElementById('field-status');
 const nameError = document.getElementById('name-error');
 const btnSaveClient = document.getElementById('btn-save-client');
@@ -343,8 +340,6 @@ btnRemoveLogo?.addEventListener('click', (e) => {
   if (previewImg) previewImg.src = '';
   dropzonePreview?.classList.add('is-hidden');
   dropzoneEmpty?.classList.remove('is-hidden');
-  if (checkHomeStrip) checkHomeStrip.checked = false;
-  if (checkLogoGrid) checkLogoGrid.checked = false;
 });
 
 clientsGrid?.addEventListener('click', (e) => {
@@ -451,9 +446,6 @@ function openClientDrawer(client = null) {
     if (fieldLogoKey) fieldLogoKey.value = client.logo_key || '';
     if (fieldLogoW) fieldLogoW.value = client.logo_w || '';
     if (fieldLogoH) fieldLogoH.value = client.logo_h || '';
-    if (checkHomeStrip) checkHomeStrip.checked = Boolean(client.show_home_strip);
-    if (checkLogoGrid) checkLogoGrid.checked = Boolean(client.show_logo_grid);
-    if (checkNameList) checkNameList.checked = Boolean(client.show_name_list);
     if (fieldStatus) fieldStatus.value = client.status || 'published';
 
     if (client.logo_key) {
@@ -473,9 +465,6 @@ function openClientDrawer(client = null) {
     if (fieldLogoKey) fieldLogoKey.value = '';
     if (fieldLogoW) fieldLogoW.value = '';
     if (fieldLogoH) fieldLogoH.value = '';
-    if (checkHomeStrip) checkHomeStrip.checked = false;
-    if (checkLogoGrid) checkLogoGrid.checked = false;
-    if (checkNameList) checkNameList.checked = true;
     if (fieldStatus) fieldStatus.value = 'published';
     dropzoneEmpty?.classList.remove('is-hidden');
     dropzonePreview?.classList.add('is-hidden');
@@ -502,15 +491,17 @@ async function saveClient() {
     return;
   }
 
+  const logoKey = (fieldLogoKey?.value || '').trim() || null;
+  const hasLogo = Boolean(logoKey);
   const payload = {
     name,
     location: (fieldLocation?.value || '').trim() || null,
-    logo_key: (fieldLogoKey?.value || '').trim() || null,
+    logo_key: logoKey,
     logo_w: fieldLogoW?.value ? parseInt(fieldLogoW.value, 10) : null,
     logo_h: fieldLogoH?.value ? parseInt(fieldLogoH.value, 10) : null,
-    show_home_strip: Boolean(checkHomeStrip?.checked),
-    show_logo_grid: Boolean(checkLogoGrid?.checked),
-    show_name_list: Boolean(checkNameList?.checked),
+    show_home_strip: hasLogo,
+    show_logo_grid: hasLogo,
+    show_name_list: !hasLogo,
     status: fieldStatus?.value || 'published'
   };
 
@@ -638,8 +629,6 @@ async function handleLogoUpload(file) {
       if (dimensionsInfo) dimensionsInfo.textContent = `${d.logo_w} × ${d.logo_h} px`;
       dropzoneEmpty?.classList.add('is-hidden');
       dropzonePreview?.classList.remove('is-hidden');
-      if (checkHomeStrip) checkHomeStrip.checked = true;
-      if (checkLogoGrid) checkLogoGrid.checked = true;
     } catch (err) {
       alert(err.message);
     }
