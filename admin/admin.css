@@ -6,6 +6,7 @@
 :root {
   --admin-sidebar-w: 16.75rem;
   --admin-header-h: 4rem;
+  --alert: var(--err);
 }
 
 body.admin-body {
@@ -86,6 +87,9 @@ body.admin-body {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 1000;
   border-right: 1px solid var(--line-on-ink);
 }
 
@@ -101,6 +105,7 @@ body.admin-body {
   width: 2.25rem;
   height: 2.25rem;
   flex-shrink: 0;
+  filter: brightness(0) invert(1);
 }
 
 .sidebar-brand-text b {
@@ -241,6 +246,7 @@ body.admin-body {
 /* Verna-style Topbar Breadcrumb & Live Pill */
 .admin-main-wrap {
   flex: 1;
+  margin-left: var(--admin-sidebar-w);
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -431,6 +437,17 @@ body.admin-body {
 .sidebar-reset-btn {
   width: 100%;
   justify-content: center;
+}
+
+.settings-card-narrow {
+  max-width: 34rem;
+}
+
+.settings-card-narrow h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--indigo);
+  margin-bottom: .5rem;
 }
 
 /* Legacy multi-page nav support */
@@ -843,13 +860,15 @@ body.admin-body {
 }
 
 .btn-danger {
-  background: var(--alert);
+  background: var(--err);
   color: var(--white);
-  border: 1px solid var(--alert);
+  border: 1px solid var(--err);
+  box-shadow: none;
 }
 
 .btn-danger:hover {
-  background: #b91c1c;
+  background: #8F1D17;
+  color: var(--white);
 }
 
 /* Modal / Drawer */
@@ -974,9 +993,14 @@ body.admin-body {
   }
 
   .admin-sidebar {
+    position: static;
     width: 100%;
     border-right: 0;
     border-bottom: 1px solid var(--line-on-ink);
+  }
+
+  .admin-main-wrap {
+    margin-left: 0;
   }
 
   .sidebar-nav-wrap {

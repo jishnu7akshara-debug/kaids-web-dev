@@ -18,9 +18,7 @@ const TAB_TITLES = {
   overview: 'Portal Overview',
   enquiries: 'Lead Enquiries',
   clients: 'Corporate Clients',
-  privacy: 'Privacy Requests',
-  audit: 'Audit Log',
-  settings: 'Settings & Security'
+  settings: 'Admin Password Settings'
 };
 
 const ENQ_STATUS_OPTIONS = [
@@ -110,7 +108,6 @@ document.getElementById('open-reset-pass-btn')?.addEventListener('click', () => 
 document.getElementById('btn-export-csv')?.addEventListener('click', exportCsv);
 document.getElementById('btn-publish')?.addEventListener('click', publishSite);
 document.getElementById('btn-add-client')?.addEventListener('click', () => openClientDrawer());
-document.getElementById('btn-add-privacy')?.addEventListener('click', openPrivacyDrawer);
 
 // ==================== TAB NAVIGATION ====================
 document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
@@ -134,17 +131,13 @@ function switchTab(tab) {
   if (tab === 'overview') loadOverview();
   if (tab === 'enquiries') loadEnquiries();
   if (tab === 'clients') loadClients();
-  if (tab === 'privacy') loadPrivacyRequests();
-  if (tab === 'audit') loadAuditLog();
-  if (tab === 'settings') loadSettings();
 }
 
 async function loadAllCounts() {
   try {
-    const [enqRes, cliRes, privRes] = await Promise.all([
+    const [enqRes, cliRes] = await Promise.all([
       fetch('/api/admin/enquiries'),
-      fetch('/api/admin/clients'),
-      fetch('/api/admin/privacy')
+      fetch('/api/admin/clients')
     ]);
     if (enqRes.ok) {
       const d = await enqRes.json();
@@ -158,11 +151,6 @@ async function loadAllCounts() {
       const metric = document.getElementById('metric-clients');
       if (el) el.textContent = String(count);
       if (metric) metric.textContent = String(count);
-    }
-    if (privRes.ok) {
-      const d = await privRes.json();
-      const el = document.getElementById('count-privacy');
-      if (el) el.textContent = String((d.requests || []).length);
     }
   } catch {
     // non-fatal badge sync
