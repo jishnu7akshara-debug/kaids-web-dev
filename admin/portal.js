@@ -17,7 +17,7 @@ const sidebarUserLabel = document.getElementById('sidebar-user-label');
 const TAB_TITLES = {
   overview: 'Portal Overview',
   enquiries: 'Lead Enquiries',
-  clients: 'Corporate Clients',
+  clients: 'Clients',
   settings: 'Admin Password Settings'
 };
 
