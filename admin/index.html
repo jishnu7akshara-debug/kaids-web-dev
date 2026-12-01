@@ -3,77 +3,435 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard | KAIDS Admin</title>
+  <title>Executive Console | KAIDS Admin</title>
+  <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="/admin/admin.css">
   <link rel="icon" href="/assets/img/favicon-32.png">
 </head>
 <body class="admin-body">
-  <aside class="admin-sidebar">
-    <div class="admin-sidebar-brand">
-      <img src="/assets/img/kaids-seal.webp" width="32" height="32" alt="">
-      <span>KAIDS Admin</span>
+
+  <!-- ==================== LOGIN GATEWAY ==================== -->
+  <div id="login-modal" class="login-overlay">
+    <div class="login-box">
+      <div class="login-badge">Authorized Access Only</div>
+      <img src="/assets/img/kaids-seal.webp" alt="KAIDS" class="login-logo">
+      <h2>Executive Control Center</h2>
+      <p class="sub">Sign in to manage client enquiries, corporate directory, privacy requests, and system settings.</p>
+
+      <form id="portal-login-form" class="admin-login-form" novalidate>
+        <div class="field">
+          <label for="portal-password">Master Password</label>
+          <input type="password" id="portal-password" name="password" placeholder="Enter master password..." autocomplete="current-password" required autofocus>
+        </div>
+        <p id="portal-login-error" class="field-error" role="alert"></p>
+        <button type="submit" class="btn admin-login-btn" id="portal-login-btn">Unlock Admin Portal &rarr;</button>
+      </form>
     </div>
-    <nav class="admin-nav" aria-label="Admin Navigation">
-      <a href="/admin/" aria-current="page">Dashboard</a>
-      <a href="/admin/enquiries.html">Enquiries</a>
-      <a href="/admin/clients.html">Clients</a>
-      <a href="/admin/privacy.html">Privacy requests</a>
-      <a href="/admin/audit.html">Audit log</a>
-      <a href="/admin/settings.html">Settings</a>
-    </nav>
-  </aside>
+  </div>
 
-  <main class="admin-main">
-    <header class="admin-header">
-      <h1>Operational Dashboard</h1>
-      <button class="btn btn-quiet btn-header-sm" id="logout-btn">Sign out</button>
-    </header>
+  <!-- ==================== EXECUTIVE PORTAL SHELL ==================== -->
+  <div id="admin-app" class="admin-shell is-hidden">
+    <aside class="admin-sidebar">
+      <div class="admin-sidebar-brand">
+        <img src="/assets/img/kaids-seal.webp" width="36" height="36" alt="">
+        <div class="sidebar-brand-text">
+          <b>KAIDS Admin</b>
+          <span>Executive Console</span>
+        </div>
+      </div>
 
-    <div class="admin-content">
-      <section class="admin-tiles" aria-label="Operational Metrics">
-        <div class="admin-tile">
-          <span class="note">New Today</span>
-          <span class="admin-tile-num" id="metric-today">—</span>
-        </div>
-        <div class="admin-tile">
-          <span class="note">New This Week</span>
-          <span class="admin-tile-num" id="metric-week">—</span>
-        </div>
-        <div class="admin-tile" data-alert="true">
-          <span class="note">Unassigned New</span>
-          <span class="admin-tile-num" id="metric-unassigned">—</span>
-        </div>
-        <div class="admin-tile">
-          <span class="note">Needing Follow-Up</span>
-          <span class="admin-tile-num" id="metric-followup">—</span>
-        </div>
-      </section>
+      <div class="sidebar-nav-wrap">
+        <div class="sidebar-group-label">Insights &amp; Pipeline</div>
+        <nav class="admin-tabs-nav" aria-label="Admin sections">
+          <button type="button" class="tab-btn active" data-tab="overview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span>Overview</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="enquiries">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <span>Lead Enquiries</span>
+            <span class="badge-count" id="count-enq">0</span>
+          </button>
 
-      <section aria-labelledby="recent-title">
-        <div class="admin-section-head">
-          <h2 id="recent-title">Recent Enquiries</h2>
-          <a class="text-link" href="/admin/enquiries.html">View all enquiries</a>
+          <div class="sidebar-group-label">Content &amp; Brand</div>
+          <button type="button" class="tab-btn" data-tab="clients">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Corporate Clients</span>
+            <span class="badge-count" id="count-clients">0</span>
+          </button>
+
+          <div class="sidebar-group-label">Compliance &amp; System</div>
+          <button type="button" class="tab-btn" data-tab="privacy">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Privacy Requests</span>
+            <span class="badge-count" id="count-privacy">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="audit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Audit Log</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Settings</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-tag">
+          <span class="user-dot"></span>
+          <span id="sidebar-user-label">Signed in: KAIDS Owner</span>
         </div>
-        <div class="admin-table-wrap">
-          <table class="admin-table">
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Phone</th>
-                <th scope="col">Service</th>
-                <th scope="col">Status</th>
-                <th scope="col">Action</th>
-              </tr>
-            </thead>
-            <tbody id="enquiry-rows">
-              <tr><td colspan="5" class="admin-table-msg">Loading enquiries...</td></tr>
-            </tbody>
-          </table>
+        <div class="sidebar-footer-actions">
+          <a href="/" target="_blank" rel="noopener" class="sidebar-footer-btn">Live Site &nearr;</a>
+          <button type="button" id="logout-btn" class="sidebar-footer-btn">Sign out</button>
         </div>
-      </section>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-header">
+        <h1 id="topbar-title">Operational Overview</h1>
+        <div class="admin-toolbar-group" id="topbar-actions"></div>
+      </header>
+
+      <div class="admin-content">
+        <!-- TAB: OVERVIEW -->
+        <section id="tab-overview" class="portal-tab">
+          <div class="admin-tiles" aria-label="Operational Metrics">
+            <div class="admin-tile">
+              <span class="note">New Today</span>
+              <span class="admin-tile-num" id="metric-today">—</span>
+            </div>
+            <div class="admin-tile">
+              <span class="note">New This Week</span>
+              <span class="admin-tile-num" id="metric-week">—</span>
+            </div>
+            <div class="admin-tile" data-alert="true">
+              <span class="note">Unassigned New</span>
+              <span class="admin-tile-num" id="metric-unassigned">—</span>
+            </div>
+            <div class="admin-tile">
+              <span class="note">Needing Follow-Up</span>
+              <span class="admin-tile-num" id="metric-followup">—</span>
+            </div>
+            <div class="admin-tile">
+              <span class="note">Active Clients</span>
+              <span class="admin-tile-num" id="metric-clients">—</span>
+            </div>
+          </div>
+
+          <div class="admin-section-head">
+            <h2>Recent Enquiries</h2>
+            <button type="button" class="btn btn-quiet btn-header-sm" id="btn-goto-enquiries">View all enquiries</button>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Phone</th>
+                  <th scope="col">Service</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody id="overview-enquiry-rows">
+                <tr><td colspan="5" class="admin-table-msg">Loading enquiries...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB: ENQUIRIES -->
+        <section id="tab-enquiries" class="portal-tab is-hidden">
+          <div class="admin-filter-bar">
+            <div class="admin-toolbar-group">
+              <div class="field admin-search-field">
+                <input type="search" id="enq-search" placeholder="Search by name, company, or phone...">
+              </div>
+              <div class="field admin-field-status">
+                <select id="enq-status-filter">
+                  <option value="all">All Statuses</option>
+                  <option value="new">New</option>
+                  <option value="contacted">Contacted</option>
+                  <option value="in_progress">In Progress</option>
+                  <option value="won">Won</option>
+                  <option value="closed">Closed</option>
+                  <option value="spam">Spam</option>
+                </select>
+              </div>
+            </div>
+            <div class="admin-count-group">
+              <span class="note" id="enq-count-label">Loading enquiries...</span>
+            </div>
+          </div>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Received</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Phone</th>
+                  <th scope="col">Service</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Update Status</th>
+                </tr>
+              </thead>
+              <tbody id="enq-table-body">
+                <tr><td colspan="6" class="admin-table-msg">Loading enquiries...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB: CLIENTS -->
+        <section id="tab-clients" class="portal-tab is-hidden">
+          <div class="admin-toolbar">
+            <div class="admin-toolbar-group">
+              <div class="field admin-field-search">
+                <input type="search" id="client-search" placeholder="Search by company or location...">
+              </div>
+              <div class="field admin-field-status">
+                <select id="client-status-filter">
+                  <option value="all">All Clients</option>
+                  <option value="published">Published</option>
+                  <option value="hidden">Hidden</option>
+                  <option value="trash">Trash (Deleted)</option>
+                </select>
+              </div>
+            </div>
+            <div class="admin-toolbar-group">
+              <span class="note" id="client-total-count">Loading clients...</span>
+            </div>
+          </div>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="col-order">Order</th>
+                  <th scope="col" class="col-logo">Logo</th>
+                  <th scope="col">Name &amp; Location</th>
+                  <th scope="col">Placements</th>
+                  <th scope="col" class="col-status">Status</th>
+                  <th scope="col" class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="client-table-body">
+                <tr><td colspan="6" class="admin-table-msg">Loading clients...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB: PRIVACY -->
+        <section id="tab-privacy" class="portal-tab is-hidden">
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Received</th>
+                  <th scope="col">Requester</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Channel</th>
+                  <th scope="col">Due By</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Update</th>
+                </tr>
+              </thead>
+              <tbody id="privacy-table-body">
+                <tr><td colspan="7" class="admin-table-msg">Loading privacy requests...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB: AUDIT -->
+        <section id="tab-audit" class="portal-tab is-hidden">
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Timestamp</th>
+                  <th scope="col">Actor</th>
+                  <th scope="col">Action</th>
+                  <th scope="col">Target</th>
+                  <th scope="col">Details</th>
+                </tr>
+              </thead>
+              <tbody id="audit-table-body">
+                <tr><td colspan="5" class="admin-table-msg">Loading audit log...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB: SETTINGS -->
+        <section id="tab-settings" class="portal-tab is-hidden">
+          <form id="settings-form" class="admin-tile">
+            <h2>System Settings</h2>
+            <div class="field">
+              <label for="set-inboxes">Notification Inboxes (comma-separated emails)</label>
+              <input type="text" id="set-inboxes" placeholder="admin@kaids.in">
+            </div>
+            <div class="field">
+              <label for="set-retention">Enquiry Retention Period (months)</label>
+              <input type="number" id="set-retention" min="1" max="120" value="24">
+            </div>
+            <div class="field">
+              <label class="form-check">
+                <input type="checkbox" id="set-turnstile">
+                <span>Enable Cloudflare Turnstile verification on public forms</span>
+              </label>
+            </div>
+            <div class="field">
+              <label for="set-privacy-contact">Privacy Officer Contact Block</label>
+              <textarea id="set-privacy-contact" rows="3"></textarea>
+            </div>
+            <p id="settings-status" class="note is-hidden" role="status"></p>
+            <div>
+              <button type="submit" class="btn" id="btn-save-settings">Save Settings</button>
+            </div>
+          </form>
+
+          <form id="password-form" class="admin-tile">
+            <h2>Change Admin Password</h2>
+            <div class="field">
+              <label for="pwd-current">Current Password</label>
+              <input type="password" id="pwd-current" autocomplete="current-password" required>
+            </div>
+            <div class="field">
+              <label for="pwd-new">New Password (min 8 characters)</label>
+              <input type="password" id="pwd-new" autocomplete="new-password" minlength="8" required>
+            </div>
+            <div class="field">
+              <label for="pwd-confirm">Confirm New Password</label>
+              <input type="password" id="pwd-confirm" autocomplete="new-password" minlength="8" required>
+            </div>
+            <p id="password-status" class="note is-hidden" role="status"></p>
+            <div>
+              <button type="submit" class="btn" id="btn-change-password">Update Password</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add / Edit Client Drawer -->
+  <div class="admin-modal-overlay" id="client-drawer-overlay" aria-hidden="true">
+    <div class="admin-drawer" role="dialog" aria-labelledby="drawer-title">
+      <div class="admin-drawer-head">
+        <h2 id="drawer-title">Add Client</h2>
+        <button type="button" class="btn btn-quiet btn-sm" id="btn-close-client-drawer">&times;</button>
+      </div>
+      <form id="client-form" class="admin-drawer-body">
+        <input type="hidden" id="field-client-id" value="">
+        <div class="field">
+          <label for="field-name">Company Name *</label>
+          <input type="text" id="field-name" required placeholder="e.g. Acme Precision Products">
+          <p class="field-error admin-field-error is-hidden" id="name-error"></p>
+        </div>
+        <div class="field">
+          <label for="field-location">Location (optional)</label>
+          <input type="text" id="field-location" placeholder="e.g. Harohalli, Bengaluru">
+        </div>
+        <div class="field">
+          <label>Client Logo (optional)</label>
+          <div class="dropzone-box" id="logo-dropzone">
+            <input type="file" id="logo-file-input" class="is-hidden" accept="image/png,image/webp,image/jpeg,image/svg+xml">
+            <div id="dropzone-empty">
+              <p class="dropzone-title">Drag &amp; drop logo or click to browse</p>
+              <p class="note">PNG, WebP, SVG, JPEG up to 2 MB</p>
+            </div>
+            <div id="dropzone-preview" class="is-hidden">
+              <img id="logo-preview-img" src="" alt="Preview" class="logo-preview-img">
+              <p class="note" id="logo-dimensions-info"></p>
+              <button type="button" class="btn btn-quiet btn-sm btn-remove-logo" id="btn-remove-logo">Remove Logo</button>
+            </div>
+          </div>
+          <input type="hidden" id="field-logo-key" value="">
+          <input type="hidden" id="field-logo-w" value="">
+          <input type="hidden" id="field-logo-h" value="">
+        </div>
+        <div class="field">
+          <label class="admin-placements-label">Site Placements</label>
+          <div class="admin-placements-list">
+            <label class="form-check">
+              <input type="checkbox" id="check-home-strip">
+              <span>Home page marquee strip (Featured logos)</span>
+            </label>
+            <label class="form-check">
+              <input type="checkbox" id="check-logo-grid">
+              <span>Clients page top logo grid (/clients)</span>
+            </label>
+            <label class="form-check">
+              <input type="checkbox" id="check-name-list" checked>
+              <span>Clients page searchable directory list</span>
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="field-status">Status</label>
+          <select id="field-status">
+            <option value="published">Published (Visible on site)</option>
+            <option value="hidden">Hidden (Draft / Unpublished)</option>
+          </select>
+        </div>
+      </form>
+      <div class="admin-drawer-foot">
+        <button type="button" class="btn btn-quiet" id="btn-cancel-client-drawer">Cancel</button>
+        <button type="button" class="btn" id="btn-save-client">Save Client</button>
+      </div>
     </div>
-  </main>
+  </div>
 
-  <script type="module" src="/admin/dashboard.js"></script>
+  <!-- Log Privacy Request Drawer -->
+  <div class="admin-modal-overlay" id="privacy-drawer-overlay" aria-hidden="true">
+    <div class="admin-drawer" role="dialog" aria-labelledby="privacy-drawer-title">
+      <div class="admin-drawer-head">
+        <h2 id="privacy-drawer-title">Log Privacy Request</h2>
+        <button type="button" class="btn btn-quiet btn-sm" id="btn-close-privacy-drawer">&times;</button>
+      </div>
+      <form id="privacy-form" class="admin-drawer-body">
+        <div class="field">
+          <label for="req-name">Requester Name *</label>
+          <input type="text" id="req-name" required>
+        </div>
+        <div class="field">
+          <label for="req-contact">Requester Contact (Email or Phone) *</label>
+          <input type="text" id="req-contact" required>
+        </div>
+        <div class="field">
+          <label for="req-type">Request Type</label>
+          <select id="req-type">
+            <option value="access">Access</option>
+            <option value="correction">Correction</option>
+            <option value="erasure">Erasure</option>
+            <option value="withdraw_consent">Withdraw Consent</option>
+            <option value="grievance">Grievance</option>
+            <option value="nominate">Nominate</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="req-channel">Channel</label>
+          <select id="req-channel">
+            <option value="email">Email</option>
+            <option value="phone">Phone</option>
+            <option value="form">Web Form</option>
+          </select>
+        </div>
+        <p id="privacy-error" class="field-error admin-field-error is-hidden" role="alert"></p>
+      </form>
+      <div class="admin-drawer-foot">
+        <button type="button" class="btn btn-quiet" id="btn-cancel-privacy-drawer">Cancel</button>
+        <button type="button" class="btn" id="btn-save-privacy">Save Request</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/admin/portal.js"></script>
 </body>
 </html>
