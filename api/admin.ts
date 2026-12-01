@@ -130,8 +130,8 @@ export default async function handler(req: any, res: any) {
 
   const user = session.user;
   const fullUrl = new URL(req.url || '/', 'http://localhost');
-  const pathname = fullUrl.pathname;
   const query = Object.fromEntries(fullUrl.searchParams.entries());
+  const pathname = query.__path || fullUrl.pathname;
 
   // 1. Dashboard Metrics (GET /api/admin/dashboard)
   if (req.method === 'GET' && (pathname.endsWith('/dashboard') || query.action === 'dashboard')) {

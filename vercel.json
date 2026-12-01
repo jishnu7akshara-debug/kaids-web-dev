@@ -1,5 +1,9 @@
 {
   "version": 2,
+  "rewrites": [
+    { "source": "/api/admin/:path*", "destination": "/api/admin?__path=/api/admin/:path*" },
+    { "source": "/api/auth/:path*", "destination": "/api/auth?__path=/api/auth/:path*" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

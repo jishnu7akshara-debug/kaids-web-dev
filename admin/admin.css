@@ -381,6 +381,8 @@ body.admin-body {
 }
 
 .form-check input[type="checkbox"] {
+  width: auto;
+  min-height: auto;
   margin-top: .2rem;
   accent-color: var(--amber);
 }
