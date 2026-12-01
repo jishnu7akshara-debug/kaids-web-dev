@@ -96,7 +96,7 @@ export default async function handler(req: any, res: any) {
         const rows = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.email, email));
         if (rows.length > 0) userFound = rows[0];
       } catch (err) {
-        // Fallback for mock/test runs
+        console.error('[AUTH DB ERROR]', err);
       }
 
       if (!userFound || userFound.disabled_at) {
