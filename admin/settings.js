@@ -10,6 +10,13 @@ const privacyInput = document.getElementById('set-privacy-contact');
 const statusEl = document.getElementById('settings-status');
 const saveBtn = document.getElementById('btn-save-settings');
 
+const pwdForm = document.getElementById('password-form');
+const pwdCurrent = document.getElementById('pwd-current');
+const pwdNew = document.getElementById('pwd-new');
+const pwdConfirm = document.getElementById('pwd-confirm');
+const pwdStatus = document.getElementById('password-status');
+const pwdBtn = document.getElementById('btn-change-password');
+
 async function init() {
   const auth = await requireAdminAuth();
   if (!auth) return;
@@ -34,6 +41,58 @@ async function init() {
   }
 
   form?.addEventListener('submit', saveSettings);
+  pwdForm?.addEventListener('submit', changePassword);
+}
+
+function showPasswordStatus(msg, isError = false) {
+  if (!pwdStatus) return;
+  pwdStatus.textContent = msg;
+  pwdStatus.classList.remove('is-hidden');
+  pwdStatus.classList.toggle('admin-field-error', isError);
+}
+
+async function changePassword(e) {
+  e.preventDefault();
+  const currentPassword = pwdCurrent?.value || '';
+  const newPassword = pwdNew?.value || '';
+  const confirmPassword = pwdConfirm?.value || '';
+
+  if (newPassword.length < 8) {
+    showPasswordStatus('New password must be at least 8 characters.', true);
+    return;
+  }
+  if (newPassword !== confirmPassword) {
+    showPasswordStatus('New password and confirmation do not match.', true);
+    return;
+  }
+
+  if (pwdBtn) pwdBtn.disabled = true;
+  try {
+    const res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-csrf-token': csrfToken
+      },
+      body: JSON.stringify({
+        action: 'change_password',
+        currentPassword,
+        newPassword
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Failed to update password');
+    }
+    if (pwdCurrent) pwdCurrent.value = '';
+    if (pwdNew) pwdNew.value = '';
+    if (pwdConfirm) pwdConfirm.value = '';
+    showPasswordStatus('Admin password updated successfully.', false);
+  } catch (err) {
+    showPasswordStatus(err.message, true);
+  } finally {
+    if (pwdBtn) pwdBtn.disabled = false;
+  }
 }
 
 function showStatus(msg, isError = false) {

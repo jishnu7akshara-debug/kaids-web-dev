@@ -8,18 +8,17 @@ if (form && errBox && btn) {
     errBox.textContent = '';
     btn.disabled = true;
 
-    const email = form.email.value.trim();
     const password = form.password.value;
 
     try {
       const res = await fetch('/api/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'login', email, password })
+        body: JSON.stringify({ action: 'login', password })
       });
       const data = await res.json();
       if (!res.ok) {
-        errBox.textContent = data.error || 'Email or password is incorrect';
+        errBox.textContent = data.error || 'Password is incorrect';
         return;
       }
       window.location.href = '/admin/';

@@ -19,12 +19,8 @@
 
     <form id="login-form" class="admin-login-form" novalidate>
       <div class="field">
-        <label for="admin-email">Email</label>
-        <input id="admin-email" name="email" type="email" autocomplete="email" required>
-      </div>
-      <div class="field">
-        <label for="admin-password">Password</label>
-        <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+        <label for="admin-password">Admin Password</label>
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" required autofocus>
       </div>
       <p id="login-error" class="field-error" role="alert"></p>
       <button class="btn admin-login-btn" type="submit" id="login-btn">Sign in</button>

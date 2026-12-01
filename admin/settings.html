@@ -54,6 +54,26 @@
           <button type="submit" class="btn" id="btn-save-settings">Save Settings</button>
         </div>
       </form>
+
+      <form id="password-form" class="admin-tile">
+        <h2>Change Admin Password</h2>
+        <div class="field">
+          <label for="pwd-current">Current Password</label>
+          <input type="password" id="pwd-current" autocomplete="current-password" required>
+        </div>
+        <div class="field">
+          <label for="pwd-new">New Password (min 8 characters)</label>
+          <input type="password" id="pwd-new" autocomplete="new-password" minlength="8" required>
+        </div>
+        <div class="field">
+          <label for="pwd-confirm">Confirm New Password</label>
+          <input type="password" id="pwd-confirm" autocomplete="new-password" minlength="8" required>
+        </div>
+        <p id="password-status" class="note is-hidden" role="status"></p>
+        <div>
+          <button type="submit" class="btn" id="btn-change-password">Update Password</button>
+        </div>
+      </form>
     </div>
   </main>
 

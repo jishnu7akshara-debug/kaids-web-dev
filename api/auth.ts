@@ -1,5 +1,5 @@
-import { verifyPassword, dummyVerify, hashSessionToken, generateRandomToken, hashIp } from '../src/lib/auth.js';
-import { getSession, saveSession, revokeSession, createSessionCookie, generateCsrfToken } from '../src/lib/session.js';
+import { hashPassword, verifyPassword, dummyVerify, hashSessionToken, generateRandomToken, hashIp } from '../src/lib/auth.js';
+import { getSession, saveSession, revokeSession, createSessionCookie, generateCsrfToken, verifyCsrfToken } from '../src/lib/session.js';
 import { getDb, schema } from '../src/db/index.js';
 import { eq } from 'drizzle-orm';
 
@@ -81,13 +81,13 @@ export default async function handler(req: any, res: any) {
 
     // 1. LOGIN
     if (action === 'login') {
-      const email = (body.email || '').toLowerCase().trim();
+      const email = (body.email || 'owner@kaids.in').toLowerCase().trim();
       const password = body.password || '';
 
-      if (!email || !password) {
+      if (!password) {
         await dummyVerify();
         res.statusCode = 401;
-        return res.end(JSON.stringify({ error: 'Email or password is incorrect' }));
+        return res.end(JSON.stringify({ error: 'Password is incorrect' }));
       }
 
       let userFound: any = null;
@@ -203,7 +203,73 @@ export default async function handler(req: any, res: any) {
       return res.end(JSON.stringify({ ok: true, mfaVerified: true }));
     }
 
-    // 3. LOGOUT
+    // 3. CHANGE PASSWORD
+    if (action === 'change_password') {
+      if (!sessionToken) {
+        res.statusCode = 401;
+        return res.end(JSON.stringify({ error: 'Authentication required' }));
+      }
+      const tokenHash = hashSessionToken(sessionToken);
+      const session = await getSession(tokenHash);
+      if (!session) {
+        res.statusCode = 401;
+        return res.end(JSON.stringify({ error: 'Session expired' }));
+      }
+
+      const csrfHeader = String(req.headers['x-csrf-token'] || '');
+      if (!verifyCsrfToken(tokenHash, csrfHeader)) {
+        res.statusCode = 403;
+        return res.end(JSON.stringify({ error: 'Invalid or missing CSRF token' }));
+      }
+
+      const currentPassword = String(body.currentPassword || '');
+      const newPassword = String(body.newPassword || '');
+      if (!currentPassword || newPassword.length < 8) {
+        res.statusCode = 400;
+        return res.end(JSON.stringify({ error: 'New password must be at least 8 characters' }));
+      }
+
+      try {
+        const db = getDb();
+        const rows = await db
+          .select()
+          .from(schema.adminUsers)
+          .where(eq(schema.adminUsers.id, session.user.userId));
+        if (rows.length === 0) {
+          res.statusCode = 404;
+          return res.end(JSON.stringify({ error: 'Admin user not found' }));
+        }
+
+        const validCurrent = await verifyPassword(currentPassword, rows[0].password_hash);
+        if (!validCurrent) {
+          res.statusCode = 401;
+          return res.end(JSON.stringify({ error: 'Current password is incorrect' }));
+        }
+
+        const newHash = await hashPassword(newPassword);
+        await db
+          .update(schema.adminUsers)
+          .set({ password_hash: newHash, password_changed_at: new Date() })
+          .where(eq(schema.adminUsers.id, session.user.userId));
+
+        await db.insert(schema.auditLog).values({
+          actor_id: session.user.userId,
+          action: 'admin.password_change',
+          target_type: 'admin_user',
+          target_id: session.user.userId
+        });
+
+        session.user.mustChangePassword = false;
+        res.statusCode = 200;
+        return res.end(JSON.stringify({ ok: true }));
+      } catch (err) {
+        console.error('[CHANGE PASSWORD ERROR]', err);
+        res.statusCode = 500;
+        return res.end(JSON.stringify({ error: 'Failed to update password' }));
+      }
+    }
+
+    // 4. LOGOUT
     if (action === 'logout') {
       if (sessionToken) {
         const tokenHash = hashSessionToken(sessionToken);
