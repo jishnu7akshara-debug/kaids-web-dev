@@ -4,8 +4,6 @@ import { getSession, verifyCsrfToken } from '../src/lib/session.js';
 import { hashSessionToken } from '../src/lib/auth.js';
 import { getDb, schema } from '../src/db/index.js';
 import { eq, desc, asc, ilike, and, or, isNull, gte, inArray, sql } from 'drizzle-orm';
-// @ts-ignore
-import { injectClients } from '../build/inject-clients.mjs';
 
 function parseCookies(cookieHeader = ''): Record<string, string> {
   const list: Record<string, string> = {};
@@ -962,6 +960,8 @@ export default async function handler(req: any, res: any) {
       }
 
       try {
+        // @ts-ignore
+        const { injectClients } = await import('../build/inject-clients.mjs');
         const result = await injectClients();
         const db = getDb();
         await db.insert(schema.auditLog).values({
